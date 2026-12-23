@@ -1,0 +1,16 @@
+/* Six pooled engine voices follow the nearest vehicles. Doppler, air absorption and ear cues live in the worklet; here: assignment + gearbox model. */
+import { L, rel } from './listener.js';
+const TYPES = [ // idle, shift-down, shift-up, cruise load, metres/second per 1000 rpm in each gear
+  { idle: 850, lo: 1700, hi: 3300, g: [2, 3.6, 5.6, 7.8, 10] }, { idle: 950, lo: 2900, hi: 5600, g: [2.2, 3.7, 5.2, 6.8, 8.6] }, { idle: 620, lo: 1050, hi: 1900, g: [1.7, 2.8, 4.4, 6.6, 9.6, 13.5] },
+  { idle: 640, lo: 1000, hi: 1850, g: [1.9, 3.1, 4.9, 7.4, 10.6, 14] }, { idle: 1200, lo: 3000, hi: 5400, g: [2.4, 3.5, 4.6, 5.7, 6.8] }, { idle: 780, lo: 1300, hi: 2150, g: [1, 1.8, 2.8, 4.2, 6.5] } ];
+const kind = v => v._aud ??= (t => /tractor|farm/.test(t) ? 5 : /moto|bike|scoot/.test(t) ? 4 : /bus|post|coach/.test(t) ? 3 : /truck|lorry|semi/.test(t) ? 2 : /sport|coupe|super|gt|roadster|cabrio/.test(t) ? 1 : 0)(String(v.type ?? v.kind ?? '').toLowerCase());
+export class Vehicles {
+  constructor(E) { this.E = E; this.v = []; this.k = 0; if (!E.worklets) return; for (let i = 0; i < 6; i++) { const n = new AudioWorkletNode(E.ac, 'ad-vehicle', { numberOfInputs: 0, outputChannelCount: [2] }); n.connect(E.bus.vehicles); const p = {}; n.parameters.forEach((v, k) => { p[k] = v; }); this.v.push({ p, veh: null, gear: 2, last: 0, load: .4, horn: 0 }); } this.best = new Array(6).fill(null); this.bd = new Float64Array(6); }
+  honk(veh) { for (const s of this.v) if (s.veh === veh) s.horn = Math.max(s.horn, .55); }
+  assign(list) { const B = this.best, D = this.bd; B.fill(null); D.fill(1e9); for (let i = 0; i < list.length; i++) { const v = list[i], p = v.pos; if (!p || v.active === false) continue; let d = rel(p.x, p.y, p.z); if (d > 240) continue; for (const s of this.v) if (s.veh === v) d *= .8; let j = 5; if (d >= D[5]) continue; while (j > 0 && D[j - 1] > d) { D[j] = D[j - 1]; B[j] = B[j - 1]; j--; } D[j] = d; B[j] = v; }
+    for (const s of this.v) if (s.veh && !B.includes(s.veh)) { s.veh = null; } for (let j = 0; j < 6; j++) { const v = B[j]; if (!v) continue; let has = false; for (const s of this.v) if (s.veh === v) has = true; if (has) continue; for (const s of this.v) if (!s.veh) { s.veh = v; s.gear = 2; s.last = v.speed ?? 0; s.horn = 0; break; } } }
+  update(dt, list) { if (!this.v.length) return; if (list && this.k++ % 8 === 0) this.assign(list); for (const s of this.v) { const p = s.p, v = s.veh; if (!v || !list || v.active === false) { p.gain.value = 0; continue; }
+      const t = kind(v), T = TYPES[t], sp = Math.abs(v.speed ?? 0); if (dt > 0) { const acc = (sp - s.last) / dt; s.last = sp; const want = Math.min(1, Math.max(.12, .38 + acc * .22 + (v.dir === -1 || v.dir < 0 ? .16 : -.1))); s.load += (want - s.load) * Math.min(1, dt * 3); } // oncoming traffic climbs the pass
+      let rpm = sp / T.g[s.gear] * 1000; if (rpm > T.hi && s.gear < T.g.length - 1) s.gear++; else if (rpm < T.lo && s.gear > 0) s.gear--; rpm = Math.max(T.idle, sp / T.g[s.gear] * 1000);
+      rel(v.pos.x, v.pos.y + .6, v.pos.z); if (s.horn > 0) s.horn -= dt; p.type.value = t; p.rpm.value = rpm; p.load.value = s.load; p.vspd.value = sp; p.dist.value = Math.min(420, L.dist); p.pan.value = L.pan; p.front.value = L.front; p.horn.value = v.honking || s.horn > 0 ? 1 : 0; p.gain.value = 1; } }
+}

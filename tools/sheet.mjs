@@ -1,0 +1,4 @@
+// contact sheet: node tools/sheet.mjs out.jpg cols width a.jpg b.jpg ...
+import { chromium } from 'playwright-core'; import fs from 'fs'; import path from 'path';
+const [out, c, w, ...f] = process.argv.slice(2); const b = await chromium.launch({ channel: 'chrome', headless: true }); const p = await b.newPage({ viewport: { width: c * w, height: 100 } });
+await p.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${c},1fr);background:#000">${f.map(x => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/${x.endsWith('png') ? 'png' : 'jpeg'};base64,${fs.readFileSync(x).toString('base64')}"><b style="position:absolute;left:4px;bottom:4px;font:14px Arial;color:#ff0">${path.basename(x)}</b></div>`).join('')}`); await p.screenshot({ path: out, fullPage: true, type: 'jpeg', quality: 85 }); await b.close();

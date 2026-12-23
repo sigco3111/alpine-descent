@@ -1,0 +1,55 @@
+import * as THREE from 'three';
+import { rng } from '../../core/rng.js';
+import { patchMaterial } from '../../core/patch.js';
+import { finish } from './shared.js';
+/* Birds: one articulated low-poly bird (lofted body, wedge tail, two-joint wings with cambered chord and splayed primaries), instanced for
+   alpine choughs and golden eagles. Flight path, banking, flap/glide cadence all evaluated in the vertex shader. Unit wingspan = 2. */
+function birdGeometry() {
+  const P = [], N = [], W = [], C = [], I = []; const v = (x, y, z, w, c) => { P.push(x, y, z); N.push(0, 1, 0); W.push(w); C.push(c); return P.length / 3 - 1; };
+  // body: rings along z (forward +z). [z, radiusX, radiusY, y]
+  const R = [[.50, .001, .001, .005], [.43, .018, .018, .008], [.385, .045, .05, .02], [.32, .058, .062, .022], [.24, .07, .07, .008], [.08, .098, .098, -.012], [-.1, .088, .08, -.008], [-.26, .045, .036, .006], [-.34, .02, .012, .01]], S = 8;
+  R.forEach(([z, rx, ry, y], i) => { for (let k = 0; k < S; k++) { const a = k / S * Math.PI * 2; v(Math.cos(a) * rx, y + Math.sin(a) * ry, z, 0, i < 2 ? 1 : i < 4 ? .5 : 0); } if (i) for (let k = 0; k < S; k++) { const a = (i - 1) * S + k, b = (i - 1) * S + (k + 1) % S, c = a + S, d = b + S; I.push(a, b, c, b, d, c); } });
+  // tail fan
+  { const c = v(0, .012, -.24, 0, 0), T = []; for (let k = 0; k <= 6; k++) { const a = (k / 6 - .5) * .95; T.push(v(Math.sin(a) * .36, .008 - Math.abs(a) * .02, -.24 - Math.cos(a) * .36 + (k % 2) * .012, 0, .2)); } for (let k = 0; k < 6; k++) I.push(c, T[k], T[k + 1]); }
+  for (const s of [1, -1]) { // wing stations: [span, leading z, trailing z, camber]
+    const st = [[.05, .2, -.14, .02], [.2, .235, -.15, .03], [.38, .25, -.15, .034], [.54, .225, -.155, .026], [.7, .175, -.16, .014]], id = st.map(([x, a, b, c]) => [v(s * x, .02, a, s * x, .1), v(s * x, .02 + c, a * .55 + b * .45, s * x, 0), v(s * x, .012, b, s * x, .15)]);
+    for (let i = 1; i < st.length; i++) for (let k = 0; k < 2; k++) { const a = id[i - 1][k], b = id[i][k], c = id[i - 1][k + 1], d = id[i][k + 1]; s > 0 ? I.push(a, b, c, b, d, c) : I.push(a, c, b, b, c, d); }
+    for (let k = 0; k < 6; k++) { const u = k / 5, z0 = .17 - .32 * u, an = .25 - u * 1.05, L = .33 - .10 * Math.abs(u - .35), w = .034, ca = Math.cos(an), sa = Math.sin(an), a = v(s * .68, .02, z0 + w, s * .68, .1), b = v(s * .68, .02, z0 - w, s * .68, .1), c = v(s * (.68 + ca * L), .02, z0 + sa * L + w * .35, s * (.68 + ca * L), .3), d = v(s * (.68 + ca * L * .96), .02, z0 + sa * L - w * .55, s * (.68 + ca * L * .96), .3); s > 0 ? I.push(a, c, b, c, d, b) : I.push(a, b, c, c, b, d); } }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); g.setAttribute('aSpan', new THREE.Float32BufferAttribute(W, 1)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(C, 1)); return g; }
+export function createBirds(ctx, U) {
+  const g = birdGeometry(), r = rng(314), { track } = ctx, c = [], o = [], k = [], H = ctx.terrain?.heightAt; const p = new THREE.Vector3();
+  const add = (x, y, z, R, spd, ph, sc, type) => { c.push(x, y, z, R); o.push(spd * (r() < .5 && type ? -1 : 1), ph, 2 + r() * 5, r()); k.push(sc, type); };
+  const flock = (s, d, h, n, R) => { track.point(s, d, 0, p); if (H) p.y = Math.max(p.y, H(p.x, p.z)); const dir = r() * 6.28; for (let i = 0; i < n; i++) add(p.x + (r() - .5) * 14, p.y + h + (r() - .5) * 11, p.z + (r() - .5) * 14, R * (.7 + r() * .6), 9 + r() * 2.5, dir + r() * 3.4, .39 + r() * .05, 0); };
+  flock(70, -20, 13, 9, 20); flock(640, 34, 17, 8, 26); flock(1420, -30, 20, 9, 30); flock(2480, 40, 14, 10, 26); flock(3370, 24, 16, 8, 28); flock(6900, 30, 22, 7, 28); // summit, staircase, gallery cliff, bridge, village spire
+  for (const [s, d, h, R] of [[330, 60, 42, 70], [2900, 90, 50, 85], [5500, -70, 55, 95], [7600, 90, 50, 90]]) { track.point(s, d, h, p); if (H) p.y = Math.max(p.y, H(p.x, p.z) + 30); add(p.x, p.y, p.z, R, 12, r() * 6.28, 1.12, 1); }
+  g.setAttribute('aC', new THREE.InstancedBufferAttribute(new Float32Array(c), 4)); g.setAttribute('aO', new THREE.InstancedBufferAttribute(new Float32Array(o), 4)); g.setAttribute('aK', new THREE.InstancedBufferAttribute(new Float32Array(k), 2)); g.instanceCount = c.length / 4;
+  const mat = new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, side: THREE.DoubleSide });
+  patchMaterial(mat, 'vfx-bird', sh => { sh.uniforms.uTime = U.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+uniform float uTime; attribute vec4 aC, aO; attribute vec2 aK; attribute float aSpan, aPart; varying vec3 vBird; 
+vec3 bPath(float t) { float a = aO.y + t * aO.x / aC.w, s = aO.w * 6.28; float R = aC.w * (1. + .28 * sin(a * 2. + s) * (1. - aK.y * .6)); return aC.xyz + vec3(cos(a) * R, aO.z * sin(a * 1.5 + s) + (1. - aK.y) * 1.2 * sin(t * .9 + s), sin(a) * R * .85); }`)
+    .replace('#include <beginnormal_vertex>', `vec3 P0 = bPath(uTime - .15), P1 = bPath(uTime), P2 = bPath(uTime + .15); vec3 bv = P2 - P0, F = normalize(bv), ac = (P2 - 2. * P1 + P0) / (.0225); vec3 bU = normalize(vec3(0., 9.8, 0.) + ac * 1.4); vec3 bX = normalize(cross(bU, F)); bU = cross(F, bX); mat3 bM = mat3(bX, bU, F);
+float ph = uTime * mix(3.6, 1.75, aK.y) + aO.w * 9., gate = smoothstep(-.1, .5, sin(uTime * mix(.75, .22, aK.y) + aO.w * 40.) + clamp(bv.y * mix(1.2, 1.5, aK.y), -.6, .8) - aK.y * .45), fl = ph * 6.2831853, ax = abs(aSpan), sg = sign(aSpan);
+float a1 = mix(mix(.16, .10, aK.y) + .03 * sin(uTime * 2.1 + aO.w * 30.), .10 + .62 * sin(fl), gate), a2 = a1 + mix(mix(-.10, .16, aK.y) , .55 * sin(fl - 1.15), gate); 
+float J = .38, x1 = min(ax, J), x2 = max(ax - J, 0.); vec3 bp = position; vec3 objectNormal = normal; if (ax > .001) { bp.x = sg * (cos(a1) * x1 + cos(a2) * x2); bp.y = position.y + sin(a1) * x1 + sin(a2) * x2; bp.z += -x2 * mix(.10, .02, aK.y) - gate * x2 * .22 * max(cos(fl), 0.); bp.y += smoothstep(.68, 1., ax) * .10 * aK.y; float an = ax > J ? a2 : a1; objectNormal = vec3(-sg * sin(an) * normal.y + cos(an) * normal.x, cos(an) * normal.y, normal.z); }
+objectNormal = bM * objectNormal; vBird = vec3(aPart, aK.y, ax);`)
+    .replace('#include <begin_vertex>', 'vec3 transformed = P1 + bM * (bp * aK.x);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBird;').replace('#include <color_fragment>', `vec3 ch = mix(vec3(.012, .012, .016), vec3(.75, .5, .06), step(.75, vBird.x) * step(vBird.z, .001)); vec3 eg = mix(vec3(.075, .045, .026), vec3(.2, .12, .05), smoothstep(.3, .6, vBird.x) * step(vBird.z, .001)); eg = mix(eg, vec3(.03, .02, .015), smoothstep(.6, .9, vBird.z)); diffuseColor.rgb = mix(ch, eg, vBird.y);`); });
+  const mesh = finish(new THREE.Mesh(g, mat), 'birds', 0); ctx.scene.add(mesh); return { mesh };
+}
+/* Butterflies: apollo, small blue, fritillary, brimstone. Anchors live on the CPU and re-seed ahead of the skater; flight is in the shader. */
+export function createButterflies(ctx, U, N) {
+  const g = new THREE.InstancedBufferGeometry(), P = [], UV = [], I = []; for (const s of [1, -1]) { const b = P.length / 3; for (let y = 0; y <= 4; y++) for (let x = 0; x <= 2; x++) { P.push(s * x / 2, 0, y / 4 - .5); UV.push(x / 2, y / 4); } for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) { const a = b + y * 3 + x; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I);
+  const A = new Float32Array(N * 4).fill(-1e4), at = new THREE.InstancedBufferAttribute(A, 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aA', at); g.instanceCount = N;
+  const mat = new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide });
+  patchMaterial(mat, 'vfx-fly', sh => { sh.uniforms.uTime = U.uTime; sh.uniforms.uSunC = U.uSunCol; sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+uniform float uTime; attribute vec4 aA; varying vec3 vFly; vec3 fp(float t) { float s = aA.w * 60.; return aA.xyz + vec3(sin(t * .43 + s) * 2.2 + sin(t * 1.3 + s * 2.) * .5, .55 + .35 * sin(t * .8 + s) + .13 * sin(t * 5.3 + s) , cos(t * .37 + s * 1.7) * 2.2 + cos(t * 1.7 + s) * .45); }`)
+    .replace('#include <beginnormal_vertex>', `vec3 f0 = fp(uTime), fv = fp(uTime + .1) - f0; fv.y *= .3; vec3 fz = normalize(fv), fx = normalize(cross(vec3(0., 1., 0.), fz)); mat3 fm = mat3(fx, cross(fz, fx), fz); float fs = sign(position.x + (gl_VertexID < 15 ? 1e-4 : -1e-4)), fa = .35 + 1.0 * sin(uTime * (36. + 10. * fract(aA.w * 7.)) + aA.w * 90.) * (.45 + .55 * smoothstep(-.7, .2, sin(uTime * 1.9 + aA.w * 50.))); vec3 objectNormal = fm * vec3(-fs * sin(fa), cos(fa), 0.);`)
+    .replace('#include <begin_vertex>', 'float fsz = mix(.03, .052, fract(aA.w * 13.)); vec3 transformed = f0 + fm * (vec3(fs * cos(fa) * abs(position.x), sin(fa) * abs(position.x), position.z * 1.5) * fsz); vFly = vec3(uv, floor(aA.w * 4.));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFly; uniform vec3 uSunC;').replace('#include <color_fragment>', `vec2 w = vFly.xy; float fore = length((w - vec2(.42, .70)) * vec2(1., 1.35)), hind = length((w - vec2(.36, .27)) * vec2(1.15, 1.3)); float sd1 = min(fore - .47, hind - .36); if (sd1 > 0.) discard;
+float rim = smoothstep(-.09, -.02, sd1), k = vFly.z, spots = smoothstep(.055, .035, length(fract(w * vec2(3.3, 4.1)) - .5) - .06); vec3 b = k < .5 ? vec3(.82, .80, .74) : k < 1.5 ? vec3(.10, .22, .62) : k < 2.5 ? vec3(.72, .24, .03) : vec3(.78, .72, .12); diffuseColor.rgb = mix(b, vec3(.02), k > 2.5 ? 0. : rim * .85 + (k == 1. ? 0. : spots * .8 * (1. - rim * .85))); if (k < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .04, .02), smoothstep(.07, .05, length(w - vec2(.45, .28)))); diffuseColor.rgb *= smoothstep(.0, .07, w.x) * .9 + .1;`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uSunC * .22;'); }); // thin wings glow with transmitted sun
+  const mesh = finish(new THREE.Mesh(g, mat), 'butterflies', 0); ctx.scene.add(mesh); const T = ctx.track, p = new THREE.Vector3(), f = T.makeFrame(); let i = 0;
+  return { mesh, /** recycles one anchor per call */ step(want) { const o = i * 4; i = (i + 1) % N; const cp = ctx.camera.position, dx = A[o] - cp.x, dz = A[o + 2] - cp.z, D = dx * dx + dz * dz; if (D < 1100 && want) return; if (!want) { if (D > 200 && A[o + 1] > -1e3) { A[o + 1] = -1e4; at.needsUpdate = true; } return; }
+      const s = ctx.player.s + (ctx.player.speed > 3 ? 8 + Math.random() * 24 : Math.random() * 18 - 6); T.frame(s, f); const d = (Math.random() < .5 ? -1 : 1) * (f.half + 1.8 + Math.random() * 5); T.point(s, d, 0, p); const y = ctx.terrain?.heightAt?.(p.x, p.z) ?? p.y; if (Math.abs(y - p.y) > 6) return; A[o] = p.x; A[o + 1] = y + .1; A[o + 2] = p.z; A[o + 3] = Math.random(); at.needsUpdate = true; } };
+}
