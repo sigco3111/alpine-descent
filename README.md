@@ -45,3 +45,7 @@ npm run build   # static site in dist/
 ```
 
 Handy URL parameters: `?auto=1` lets the autopilot ride, `&s=3800` starts further down the road (metres), `?fps` shows a frame counter.
+
+## License
+
+[MIT](LICENSE)
