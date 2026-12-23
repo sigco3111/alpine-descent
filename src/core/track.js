@@ -54,8 +54,8 @@ export function createTrack() {
     if (bj < 0 || bD > maxDist * maxDist) return null; return refine(x, z, bj); }
   // --- named stretches
   const cum = []; { let a = 0; for (const s of SEG) { cum.push(a); a += s[0]; } cum.push(a); }
-  const zones = [ { id: 'summit', name: 'Furkenjoch', s0: 0, s1: cum[7] }, { id: 'hairpins', name: 'Teufelstreppe', s0: cum[7], s1: cum[15] }, { id: 'cliff', name: 'Galerie Rotwand', s0: cum[15], s1: cum[20] },
-    { id: 'forest', name: 'Arvenwald', s0: cum[20], s1: cum[33] }, { id: 'meadow', name: 'Blumenalp', s0: cum[33], s1: cum[39] }, { id: 'village', name: 'Seedorf', s0: cum[39], s1: cum[43] }, { id: 'lake', name: 'Türkissee', s0: cum[43], s1: length } ];
+  const zones = [ { id: 'summit', name: '푸르켄요흐', s0: 0, s1: cum[7] }, { id: 'hairpins', name: '토이펠스트레페', s0: cum[7], s1: cum[15] }, { id: 'cliff', name: '로트반트 갤러리', s0: cum[15], s1: cum[20] },
+    { id: 'forest', name: '아르벤발트', s0: cum[20], s1: cum[33] }, { id: 'meadow', name: '블루멘알프', s0: cum[33], s1: cum[39] }, { id: 'village', name: '제도르프', s0: cum[39], s1: cum[43] }, { id: 'lake', name: '튀르키스제', s0: cum[43], s1: length } ];
   const sections = [ { type: 'gallery', s0: cum[16] + 15, s1: cum[17] - 15, open: 1 }, { type: 'bridge', s0: cum[20] + 25, s1: cum[21] - 15 }, { type: 'village', s0: cum[39] + 10, s1: cum[43] - 20 }, { type: 'finish', s0: length - 140, s1: length - 100 } ];
   const FINISH = length - 120;
   const sectionAt = (s, type) => sections.find(q => q.type === type && s >= q.s0 && s <= q.s1), zoneAt = s => zones.find(q => s < q.s1) ?? zones.at(-1);
