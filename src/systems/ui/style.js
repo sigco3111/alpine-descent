@@ -3,7 +3,7 @@ export function injectStyle() { if (done) return; done = true; const s = documen
 const CSS = /* css */`
 html{font-size:clamp(11.5px,min(1vw,1.7778vh),40px)}
 #ui{--red:#e1251b;--yel:#ffd000;--ink:#0d1114;--pad:clamp(22px,3.4rem,140px);--sh:0 0 .45em rgba(8,14,20,.5),0 .02em .09em rgba(8,14,20,.6);
-  font-family:"Helvetica Neue",Inter,Helvetica,Arial,sans-serif;font-weight:500;font-size:1.0625rem;line-height:1.25;color:#fff;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"kern";-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;overflow:hidden}
+  font-family:"Helvetica Neue",Inter,Helvetica,Arial,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif;font-weight:500;font-size:1.0625rem;line-height:1.25;color:#fff;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"kern";-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;overflow:hidden}
 #ui *{box-sizing:border-box}:where(#ui *){margin:0}#ui [hidden]{display:none!important}
 #ui b,#ui strong{font-weight:700}:where(#ui button){font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
 

@@ -12,14 +12,14 @@ export function profile(track, n = 160) {
   return { pts, at, path, zones, top: Math.round(altitude(hi)), bottom: Math.round(altitude(lo)), length: track.finishS };
 }
 
-const SEV = [[60, 'Tight'], [92, 'Sharp'], [125, 'Medium'], [200, 'Easy']];
+const SEV = [[60, '좁은'], [92, '급한'], [125, '보통'], [200, '완만한']];
 /** Corners: contiguous same-sign curvature. Glyph is the corner's true plan shape, entry pointing up. */
 export function pacenotes(track) {
   const { curvature: k, n } = track.samples, out = []; let i = 0;
   while (i < n) { const sg = Math.sign(k[i]); if (Math.abs(k[i]) < .0032) { i++; continue; } const a = i; let ang = 0, peak = 0;
     while (i < n && Math.sign(k[i]) === sg && Math.abs(k[i]) >= .0032) { ang += k[i]; peak = Math.max(peak, Math.abs(k[i])); i++; }
     const deg = Math.abs(ang) * 180 / Math.PI; if (deg < 18) continue; const R = 1 / peak, hair = deg > 120;
-    const dir = sg > 0 ? 1 : -1; out.push({ s0: a, s1: i, dir, deg: Math.round(deg), radius: R, hairpin: hair, label: `${hair ? 'Hairpin' : (SEV.find(q => R < q[0]) ?? [0, 'Fast'])[1]} ${dir > 0 ? 'right' : 'left'}`, hard: hair || R < 92, glyph: glyph(k, a, i) }); }
+    const dir = sg > 0 ? 1 : -1; out.push({ s0: a, s1: i, dir, deg: Math.round(deg), radius: R, hairpin: hair, label: `${hair ? '헤어핀' : (SEV.find(q => R < q[0]) ?? [0, '빠른'])[1]} ${dir > 0 ? '우회전' : '좌회전'}`, hard: hair || R < 92, glyph: glyph(k, a, i) }); }
   return out;
 }
 function glyph(k, a, b) { let x = 0, y = 0, hd = 0; const p = [[0, 0]], lead = (b - a) * .3; y -= lead; p.push([x, y]);
