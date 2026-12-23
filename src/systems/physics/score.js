@@ -37,7 +37,7 @@ export function createScore(ctx) {
 /** Splits the road into named corners, for scoring and for the autopilot */
 export function findCorners(track) {
   const k = track.samples.curvature, out = []; let on = -1, sum = 0, max = 0, sg = 0, hair = 0;
-  const close = s => { const deg = Math.abs(sum) * 180 / Math.PI; if (deg > 14) { const hp = deg > 120; if (hp) hair++; out.push({ s0: on, s1: s, angle: deg, dir: sg, k: max, hairpin: hp, name: hp ? `Kehre ${hair}` : deg > 45 ? (sg > 0 ? 'Steep Right' : 'Steep Left') : (sg > 0 ? 'Fast Right' : 'Fast Left') }); } on = -1; sum = max = 0; };
+  const close = s => { const deg = Math.abs(sum) * 180 / Math.PI; if (deg > 14) { const hp = deg > 120; if (hp) hair++; out.push({ s0: on, s1: s, angle: deg, dir: sg, k: max, hairpin: hp, name: hp ? `헤어핀 ${hair}` : deg > 45 ? (sg > 0 ? '급한 우회전' : '급한 좌회전') : (sg > 0 ? '빠른 우회전' : '빠른 좌회전') }); } on = -1; sum = max = 0; };
   for (let s = 0; s < track.samples.n; s++) { const a = Math.abs(k[s]), g = Math.sign(k[s]); if (on >= 0 && (a < .0022 || g !== sg)) close(s); if (on < 0 && a >= .0022) { on = s; sg = g; } if (on >= 0) { sum += k[s]; max = Math.max(max, a); } }
   return out;
 }

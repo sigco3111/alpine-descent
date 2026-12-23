@@ -19,21 +19,21 @@ export const CFG = {
 const T = Math.PI * 2;
 /** flip/shuv/imp in turns. Sign: flip + = kickflip, shuv + = backside. */
 export const FLIPS = {
-  kickflip:   { name: 'Kickflip', flip: 1, shuv: 0, dur: .5, pts: 150 },
-  heelflip:   { name: 'Heelflip', flip: -1, shuv: 0, dur: .5, pts: 150 },
-  shuvit:     { name: 'Pop Shuvit', flip: 0, shuv: .5, dur: .44, pts: 120 },
-  varialkick: { name: 'Varial Kickflip', flip: 1, shuv: .5, dur: .56, pts: 260 },
-  varialheel: { name: 'Varial Heelflip', flip: -1, shuv: -.5, dur: .56, pts: 260 },
-  tre:        { name: '360 Flip', flip: 1, shuv: 1, dur: .64, pts: 420 },
-  hardflip:   { name: 'Hardflip', flip: 1, shuv: -.5, dur: .58, pts: 340 },
-  inward:     { name: 'Inward Heelflip', flip: -1, shuv: .5, dur: .58, pts: 340 },
-  impossible: { name: 'Impossible', flip: 0, shuv: 0, imp: 1, dur: .6, pts: 380 },
-  shuv360:    { name: '360 Shuvit', flip: 0, shuv: 1, dur: .58, pts: 280 },
+  kickflip:   { name: '킥플립', flip: 1, shuv: 0, dur: .5, pts: 150 },
+  heelflip:   { name: '힐플립', flip: -1, shuv: 0, dur: .5, pts: 150 },
+  shuvit:     { name: '팝 셔빗', flip: 0, shuv: .5, dur: .44, pts: 120 },
+  varialkick: { name: '배리얼 킥플립', flip: 1, shuv: .5, dur: .56, pts: 260 },
+  varialheel: { name: '배리얼 힐플립', flip: -1, shuv: -.5, dur: .56, pts: 260 },
+  tre:        { name: '360 플립', flip: 1, shuv: 1, dur: .64, pts: 420 },
+  hardflip:   { name: '하드플립', flip: 1, shuv: -.5, dur: .58, pts: 340 },
+  inward:     { name: '인워드 힐플립', flip: -1, shuv: .5, dur: .58, pts: 340 },
+  impossible: { name: '임파서블', flip: 0, shuv: 0, imp: 1, dur: .6, pts: 380 },
+  shuv360:    { name: '360 셔빗', flip: 0, shuv: 1, dur: .58, pts: 280 },
 };
 export const FLIP_MAP = { q: { n: 'kickflip', l: 'shuvit', r: 'varialkick', u: 'hardflip', d: 'shuv360' }, e: { n: 'heelflip', l: 'varialheel', r: 'tre', u: 'inward', d: 'impossible' } };
-export const GRABS = { indy: ['Indy', 200], melon: ['Melon', 220], stalefish: ['Stalefish', 280], nose: ['Nose Grab', 220], tail: ['Tail Grab', 220], method: ['Method', 320], japan: ['Japan Air', 320], mute: ['Mute', 240], rocket: ['Rocket Air', 340], airwalk: ['Airwalk', 360] };
+export const GRABS = { indy: ['인디', 200], melon: ['멜론', 220], stalefish: ['스테일피시', 280], nose: ['노즈 그랩', 220], tail: ['테일 그랩', 220], method: ['메서드', 320], japan: ['재팬 에어', 320], mute: ['뮤트', 240], rocket: ['로켓 에어', 340], airwalk: ['에어워크', 360] };
 export const GRAB_MAP = { q: { n: 'indy', l: 'melon', r: 'stalefish', u: 'nose', d: 'tail' }, e: { n: 'method', l: 'japan', r: 'mute', u: 'rocket', d: 'airwalk' } };
 /** closest pose the character rig knows for the rarer grabs */
 export const GRAB_POSE = { japan: 'mute', rocket: 'nose', airwalk: 'nose' };
-export const GRINDS = { fifty: ['50-50', 1], board: ['Boardslide', 1.35], fiveo: ['5-0', 1.3], nose: ['Nosegrind', 1.4] };
+export const GRINDS = { fifty: ['50-50', 1], board: ['보드슬라이드', 1.35], fiveo: ['5-0', 1.3], nose: ['노즈그라인드', 1.4] };
 export const TAU = T;
